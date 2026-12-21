@@ -54,43 +54,6 @@ jobs:
           xz -t /tmp/zigface14.tar.xz
           tar -xJf /tmp/zigface14.tar.xz -C "$GITHUB_WORKSPACE"
 
-      - name: Upload unpacked Kotlin source for feature integration
-        uses: actions/upload-artifact@v4
-        with:
-          name: zigface-source-snapshot
-          path: |
-            app/src/main/java/com/zigface/app/MainActivity.kt
-            app/src/main/AndroidManifest.xml
-            app/build.gradle
-          retention-days: 3
-
-      - name: Inspect existing person, SQLite, camera and enrollment APIs
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          roots = [Path("app/src/main/java"), Path("app/src/main/kotlin")]
-          for root in roots:
-              if not root.exists():
-                  continue
-              for p in root.rglob("*.kt"):
-                  lines = p.read_text(errors="replace").splitlines()
-                  hits = [i for i,line in enumerate(lines) if re.search(
-                      r"SQLiteOpenHelper|SQLiteDatabase|insertRecognitionLog|promptEnrollDialog|addPersonButton|cameraSelector|CameraSelector|data class Person|class .*Person|provisional|diagnosis|address|mobile|phone|demographic|enroll",
-                      line, re.I)]
-                  if hits:
-                      print("\n===== FILE:", p, "=====")
-                      shown = set()
-                      for i in hits:
-                          lo, hi = max(0, i-5), min(len(lines), i+13)
-                          if any(j in shown for j in range(lo, hi)):
-                              continue
-                          shown.update(range(lo, hi))
-                          print(f"--- lines {lo+1}-{hi} ---")
-                          for j in range(lo, hi):
-                              print(f"{j+1}: {lines[j]}")
-          PY
-
       - name: Add explicit CameraX Camera import
         run: |
           set -euo pipefail
@@ -107,8 +70,8 @@ jobs:
               source.write_text(text)
           PY
 
-      - name: Apply 20-second multi-face attendance confirmation
-        run: python3 .github/patches/attendance_confirmation.py
+      - name: Apply instant capture, review, person profile and 64-marker workflow
+        run: python3 .github/patches/person_workflow_patch.py
 
       - name: Fetch and verify MobileFaceNet model
         run: |
@@ -149,15 +112,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/ZigFace-1.4.0-arm64.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/ZigFace-1.4.0-arm64.apk
-          sha256sum dist/ZigFace-1.4.0-arm64.apk > dist/SHA256SUMS.txt
+          cp app/build/outputs/apk/release/app-release.apk dist/ZigFace-1.5.0-arm64.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/ZigFace-1.5.0-arm64.apk
+          sha256sum dist/ZigFace-1.5.0-arm64.apk > dist/SHA256SUMS.txt
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ZigFace-1.4.0-arm64
+          name: ZigFace-1.5.0-arm64
           path: |
-            dist/ZigFace-1.4.0-arm64.apk
+            dist/ZigFace-1.5.0-arm64.apk
             dist/SHA256SUMS.txt
           retention-days: 30
