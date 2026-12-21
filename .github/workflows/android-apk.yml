@@ -53,6 +53,22 @@ jobs:
           xz -t /tmp/zigface14.tar.xz
           tar -xJf /tmp/zigface14.tar.xz -C "$GITHUB_WORKSPACE"
 
+      - name: Inspect ZigFace source structure and attendance flow
+        run: |
+          set -euo pipefail
+          echo "=== JAVA/KOTLIN SOURCE FILES ==="
+          find app/src/main -type f \( -name "*.kt" -o -name "*.java" \) -print | sort
+          echo "=== MAIN ACTIVITY RECOGNITION / CAMERA / SQLITE SYMBOLS ==="
+          grep -nEi 'Camera|ImageAnalysis|ImageProxy|analy[sz]|face|recogn|person|sqlite|room|database|insert|attendance|dialog|preview|onClick|Button' app/src/main/java/com/zigface/app/MainActivity.kt || true
+          echo "=== MAIN ACTIVITY IMPORTS AND DECLARATIONS ==="
+          sed -n '1,240p' app/src/main/java/com/zigface/app/MainActivity.kt
+          echo "=== MAIN ACTIVITY CAMERA / RECOGNITION SECTIONS ==="
+          sed -n '340,720p' app/src/main/java/com/zigface/app/MainActivity.kt
+          echo "=== SQLITE / DATABASE RELATED FILES ==="
+          grep -RniE 'SQLiteOpenHelper|SQLiteDatabase|RoomDatabase|insert\(|CREATE TABLE|attendance' app/src/main/java app/src/main 2>/dev/null | head -300 || true
+          echo "=== GRADLE CONFIG ==="
+          sed -n '1,220p' app/build.gradle* 2>/dev/null || true
+
       - name: Add explicit CameraX Camera import
         run: |
           set -euo pipefail
