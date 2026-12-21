@@ -153,7 +153,7 @@ replace_once(
 
     private fun promptEnrollDialog(twoShotMode: Boolean) {
 """,
-    """        runOnUiThread {
+    r"""        runOnUiThread {
             matchScoreGauge.progress = (bestVisibleScore * 10f).toInt().coerceIn(0, 1000)
             addPersonButton.visibility = if (unknownEnrollCandidate != null) View.VISIBLE else View.GONE
             statusBanner.text = String.format(
