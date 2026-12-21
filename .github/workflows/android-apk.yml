@@ -1,0 +1,94 @@
+name: ZigFace Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.build-upload/**'
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-arm64-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl unzip xz-utils
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_PATH"
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Install Zig 0.13.0
+        run: |
+          curl -fsSL --retry 4 https://ziglang.org/download/0.13.0/zig-linux-x86_64-0.13.0.tar.xz -o /tmp/zig.tar.xz
+          sudo tar -xJf /tmp/zig.tar.xz -C /opt
+          echo "/opt/zig-linux-x86_64-0.13.0" >> "$GITHUB_PATH"
+
+      - name: Reassemble and verify ZigFace source archive
+        run: |
+          set -euo pipefail
+          cat .build-upload/part*.b64 > /tmp/zigface14.tar.xz.b64
+          test "$(wc -c < /tmp/zigface14.tar.xz.b64)" -eq 36464
+          base64 -d /tmp/zigface14.tar.xz.b64 > /tmp/zigface14.tar.xz
+          echo "91096f14c4a430287fd102e63af472b7bc77eecdc14f3b7775a57f1e2da14661  /tmp/zigface14.tar.xz" | sha256sum -c -
+          xz -t /tmp/zigface14.tar.xz
+          tar -xJf /tmp/zigface14.tar.xz -C "$GITHUB_WORKSPACE"
+
+      - name: Fetch and verify MobileFaceNet model
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/assets app/src/main/jniLibs/arm64-v8a
+          curl -fsSL --retry 4 "https://raw.githubusercontent.com/syaringan357/Android-MobileFaceNet-MTCNN-FaceAntiSpoofing/d635649e711f5e16e6cd3dc06cbb329cd8d1d3b7/app/src/main/assets/MobileFaceNet.tflite" -o app/src/main/assets/MobileFaceNet.tflite
+          test "$(stat -c%s app/src/main/assets/MobileFaceNet.tflite)" -eq 5233396
+          echo "d8ba40c0127fb8ca9917e8fddc79bbbda063657bc92a496d34da0bc8a760443b  app/src/main/assets/MobileFaceNet.tflite" | sha256sum -c -
+
+      - name: Build Zig ARM64 native library
+        run: |
+          set -euo pipefail
+          zig build-lib android_face_engine.zig -dynamic -target aarch64-linux-android -O ReleaseFast -mcpu=generic+neon -fstrip -femit-bin=app/src/main/jniLibs/arm64-v8a/libzigface.so
+
+      - name: Configure temporary APK signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          PASS="${GITHUB_RUN_ID}-ZigFace"
+          keytool -genkeypair -v -keystore "$GITHUB_WORKSPACE/zigface-ci.jks" -storepass "$PASS" -alias zigface -keypass "$PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=ZigFace CI, O=ZigFace, C=IN"
+          {
+            echo "ZIGFACE_KEYSTORE_FILE=$GITHUB_WORKSPACE/zigface-ci.jks"
+            echo "ZIGFACE_STORE_PASSWORD=$PASS"
+            echo "ZIGFACE_KEY_ALIAS=zigface"
+            echo "ZIGFACE_KEY_PASSWORD=$PASS"
+          } >> "$GITHUB_ENV"
+
+      - name: Assemble release APK
+        run: gradle --no-daemon :app:assembleRelease
+
+      - name: Verify and checksum APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/ZigFace-1.4.0-arm64.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/ZigFace-1.4.0-arm64.apk
+          sha256sum dist/ZigFace-1.4.0-arm64.apk > dist/SHA256SUMS.txt
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZigFace-1.4.0-arm64
+          path: |
+            dist/ZigFace-1.4.0-arm64.apk
+            dist/SHA256SUMS.txt
+          retention-days: 30
