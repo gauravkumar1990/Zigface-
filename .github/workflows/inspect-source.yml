@@ -41,6 +41,11 @@ jobs:
           echo "=== MAIN ACTIVITY LINES 1160-1260 ==="
           sed -n '1160,1260p' "$MAIN"
           echo "=== MAIN ACTIVITY LINES 500-760 ==="
-          sed -n '500,760p' "$MAIN"
+          echo "=== MAIN ACTIVITY LINES 250-300 ==="
+          sed -n '250,300p' "$MAIN"
+          echo "=== MAIN ACTIVITY LINES 760-850 ==="
+          sed -n '760,850p' "$MAIN"
+          echo "=== ACTIVITY FUNCTION INDEX ==="
+          grep -nE '^    (private )?fun |^    override fun ' "$MAIN"
           echo "=== DB AND ATTENDANCE SYMBOLS ==="
           grep -RniE 'SQLiteOpenHelper|SQLiteDatabase|RoomDatabase|CREATE TABLE|attendance|insert\(|person|FaceResult|FaceRecognition' app/src/main/java 2>/dev/null | head -400 || true
