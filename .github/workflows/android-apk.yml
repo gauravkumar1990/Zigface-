@@ -29,8 +29,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y curl unzip xz-utils
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_PATH"
 
       - name: Install Android SDK packages
         run: |
@@ -53,118 +51,21 @@ jobs:
           xz -t /tmp/zigface14.tar.xz
           tar -xJf /tmp/zigface14.tar.xz -C "$GITHUB_WORKSPACE"
 
-      - name: Make CameraX Camera type import explicit
+      - name: Add explicit CameraX Camera import
         run: |
           set -euo pipefail
-          FILE="app/src/main/java/com/zigface/app/MainActivity.kt"
-          grep -q '^import androidx.camera.core.Camera
-        run: |
-          set -euo pipefail
-          mkdir -p app/src/main/assets app/src/main/jniLibs/arm64-v8a
-          curl -fsSL --retry 4 "https://raw.githubusercontent.com/syaringan357/Android-MobileFaceNet-MTCNN-FaceAntiSpoofing/d635649e711f5e16e6cd3dc06cbb329cd8d1d3b7/app/src/main/assets/MobileFaceNet.tflite" -o app/src/main/assets/MobileFaceNet.tflite
-          test "$(stat -c%s app/src/main/assets/MobileFaceNet.tflite)" -eq 5233396
-          echo "d8ba40c0127fb8ca9917e8fddc79bbbda063657bc92a496d34da0bc8a760443b  app/src/main/assets/MobileFaceNet.tflite" | sha256sum -c -
-
-      - name: Build Zig ARM64 native library
-        run: |
-          set -euo pipefail
-          zig build-lib android_face_engine.zig -dynamic -target aarch64-linux-android -O ReleaseFast -mcpu=generic+neon -fstrip -femit-bin=app/src/main/jniLibs/arm64-v8a/libzigface.so
-
-      - name: Configure temporary APK signing key
-        shell: bash
-        run: |
-          set -euo pipefail
-          PASS="${GITHUB_RUN_ID}-ZigFace"
-          keytool -genkeypair -v -keystore "$GITHUB_WORKSPACE/zigface-ci.jks" -storepass "$PASS" -alias zigface -keypass "$PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=ZigFace CI, O=ZigFace, C=IN"
-          {
-            echo "ZIGFACE_KEYSTORE_FILE=$GITHUB_WORKSPACE/zigface-ci.jks"
-            echo "ZIGFACE_STORE_PASSWORD=$PASS"
-            echo "ZIGFACE_KEY_ALIAS=zigface"
-            echo "ZIGFACE_KEY_PASSWORD=$PASS"
-          } >> "$GITHUB_ENV"
-
-      - name: Set up compatible Gradle 8.2.1
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: '8.2.1'
-          cache-provider: basic
-
-      - name: Assemble release APK
-        run: gradle --no-daemon :app:assembleRelease
-
-      - name: Verify and checksum APK
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/ZigFace-1.4.0-arm64.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/ZigFace-1.4.0-arm64.apk
-          sha256sum dist/ZigFace-1.4.0-arm64.apk > dist/SHA256SUMS.txt
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ZigFace-1.4.0-arm64
-          path: |
-            dist/ZigFace-1.4.0-arm64.apk
-            dist/SHA256SUMS.txt
-          retention-days: 30
-
-# Trigger build workflow after source import
- "$FILE" || sed -i '/^import androidx.camera.core\.\*$/a import androidx.camera.core.Camera' "$FILE"
-          grep -q '^import androidx.camera.core.Camera
-        run: |
-          set -euo pipefail
-          mkdir -p app/src/main/assets app/src/main/jniLibs/arm64-v8a
-          curl -fsSL --retry 4 "https://raw.githubusercontent.com/syaringan357/Android-MobileFaceNet-MTCNN-FaceAntiSpoofing/d635649e711f5e16e6cd3dc06cbb329cd8d1d3b7/app/src/main/assets/MobileFaceNet.tflite" -o app/src/main/assets/MobileFaceNet.tflite
-          test "$(stat -c%s app/src/main/assets/MobileFaceNet.tflite)" -eq 5233396
-          echo "d8ba40c0127fb8ca9917e8fddc79bbbda063657bc92a496d34da0bc8a760443b  app/src/main/assets/MobileFaceNet.tflite" | sha256sum -c -
-
-      - name: Build Zig ARM64 native library
-        run: |
-          set -euo pipefail
-          zig build-lib android_face_engine.zig -dynamic -target aarch64-linux-android -O ReleaseFast -mcpu=generic+neon -fstrip -femit-bin=app/src/main/jniLibs/arm64-v8a/libzigface.so
-
-      - name: Configure temporary APK signing key
-        shell: bash
-        run: |
-          set -euo pipefail
-          PASS="${GITHUB_RUN_ID}-ZigFace"
-          keytool -genkeypair -v -keystore "$GITHUB_WORKSPACE/zigface-ci.jks" -storepass "$PASS" -alias zigface -keypass "$PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=ZigFace CI, O=ZigFace, C=IN"
-          {
-            echo "ZIGFACE_KEYSTORE_FILE=$GITHUB_WORKSPACE/zigface-ci.jks"
-            echo "ZIGFACE_STORE_PASSWORD=$PASS"
-            echo "ZIGFACE_KEY_ALIAS=zigface"
-            echo "ZIGFACE_KEY_PASSWORD=$PASS"
-          } >> "$GITHUB_ENV"
-
-      - name: Set up compatible Gradle 8.2.1
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: '8.2.1'
-          cache-provider: basic
-
-      - name: Assemble release APK
-        run: gradle --no-daemon :app:assembleRelease
-
-      - name: Verify and checksum APK
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/ZigFace-1.4.0-arm64.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/ZigFace-1.4.0-arm64.apk
-          sha256sum dist/ZigFace-1.4.0-arm64.apk > dist/SHA256SUMS.txt
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ZigFace-1.4.0-arm64
-          path: |
-            dist/ZigFace-1.4.0-arm64.apk
-            dist/SHA256SUMS.txt
-          retention-days: 30
-
-# Trigger build workflow after source import
- "$FILE"
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("app/src/main/java/com/zigface/app/MainActivity.kt")
+          text = source.read_text()
+          wildcard = "import androidx.camera.core.*\n"
+          explicit = "import androidx.camera.core.Camera\n"
+          if explicit not in text:
+              if wildcard not in text:
+                  raise SystemExit("CameraX wildcard import was not found")
+              text = text.replace(wildcard, wildcard + explicit, 1)
+              source.write_text(text)
+          PY
 
       - name: Fetch and verify MobileFaceNet model
         run: |
@@ -183,7 +84,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PASS="${GITHUB_RUN_ID}-ZigFace"
+          PASS="$""{GITHUB_RUN_ID}-ZigFace"
           keytool -genkeypair -v -keystore "$GITHUB_WORKSPACE/zigface-ci.jks" -storepass "$PASS" -alias zigface -keypass "$PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=ZigFace CI, O=ZigFace, C=IN"
           {
             echo "ZIGFACE_KEYSTORE_FILE=$GITHUB_WORKSPACE/zigface-ci.jks"
@@ -217,5 +118,3 @@ jobs:
             dist/ZigFace-1.4.0-arm64.apk
             dist/SHA256SUMS.txt
           retention-days: 30
-
-# Trigger build workflow after source import
