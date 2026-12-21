@@ -3,7 +3,7 @@ name: ZigFace Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, zigface-2.0-workflow]
     paths:
       - '.build-upload/**'
       - '.github/workflows/android-apk.yml'
@@ -73,6 +73,10 @@ jobs:
       - name: Apply instant capture, review, person profile and 64-marker workflow
         run: python3 .github/patches/person_workflow_patch.py
 
+      - name: Package patched Android source for review
+        run: |
+          set -euo pipefail
+          tar -czf dist-ZigFace-source.tar.gz --exclude='./.git' --exclude='./.gradle' --exclude='./app/build' --exclude='./.build-upload' .
       - name: Fetch and verify MobileFaceNet model
         run: |
           set -euo pipefail
@@ -123,4 +127,5 @@ jobs:
           path: |
             dist/ZigFace-1.5.0-arm64.apk
             dist/SHA256SUMS.txt
+            dist-ZigFace-source.tar.gz
           retention-days: 30
