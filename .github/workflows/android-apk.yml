@@ -76,7 +76,7 @@ jobs:
       - name: Package patched Android source for review
         run: |
           set -euo pipefail
-          tar -czf dist-ZigFace-source.tar.gz --exclude='./.git' --exclude='./.gradle' --exclude='./app/build' --exclude='./.build-upload' .
+          tar -czf "$RUNNER_TEMP/ZigFace-source.tar.gz" --exclude='./.git' --exclude='./.gradle' --exclude='./app/build' --exclude='./.build-upload' .
       - name: Fetch and verify MobileFaceNet model
         run: |
           set -euo pipefail
@@ -127,5 +127,5 @@ jobs:
           path: |
             dist/ZigFace-1.5.0-arm64.apk
             dist/SHA256SUMS.txt
-            dist-ZigFace-source.tar.gz
+            ${{ runner.temp }}/ZigFace-source.tar.gz
           retention-days: 30
