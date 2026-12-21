@@ -3,7 +3,7 @@ name: ZigFace Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, zigface-2.0-workflow]
     paths:
       - '.build-upload/**'
       - '.github/workflows/android-apk.yml'
@@ -72,7 +72,24 @@ jobs:
 
       - name: Apply instant capture, review, person profile and 64-marker workflow
         run: python3 .github/patches/person_workflow_patch.py
+      - name: Apply ZigFace 2.0 responsive UI and workflow refinements
+        run: python3 .github/patches/zigface20_refinements.py
+      - name: Apply ZigFace 2.0.1 device layout and photo fixes
+        run: python3 .github/patches/zigface20_device_fixes.py
+      - name: Keep patient Register and Cancel actions visible
+        run: python3 .github/patches/zigface20_register_fix.py
 
+      - name: Package patched Android source for review
+        run: |
+          set -euo pipefail
+          tar -czf "$RUNNER_TEMP/ZigFace-source.tar.gz" --exclude='./.git' --exclude='./.gradle' --exclude='./app/build' --exclude='./.build-upload' .
+
+      - name: Upload patched source snapshot for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZigFace-source-preview
+          path: ${{ runner.temp }}/ZigFace-source.tar.gz
+          retention-days: 3
       - name: Fetch and verify MobileFaceNet model
         run: |
           set -euo pipefail
@@ -112,15 +129,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/ZigFace-1.5.0-arm64.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/ZigFace-1.5.0-arm64.apk
-          sha256sum dist/ZigFace-1.5.0-arm64.apk > dist/SHA256SUMS.txt
+          cp app/build/outputs/apk/release/app-release.apk dist/ZigFace-2.0.2-arm64.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/ZigFace-2.0.2-arm64.apk
+          sha256sum dist/ZigFace-2.0.2-arm64.apk > dist/SHA256SUMS.txt
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ZigFace-1.5.0-arm64
+          name: ZigFace-2.0.2-arm64
           path: |
-            dist/ZigFace-1.5.0-arm64.apk
+            dist/ZigFace-2.0.2-arm64.apk
             dist/SHA256SUMS.txt
+            ${{ runner.temp }}/ZigFace-source.tar.gz
           retention-days: 30
