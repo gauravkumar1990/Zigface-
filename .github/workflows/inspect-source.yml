@@ -1,0 +1,38 @@
+name: ZigFace source inspection
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/inspect-source.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source archive
+        run: |
+          set -euo pipefail
+          cat .build-upload/part*.b64 > /tmp/src.b64
+          test "$(wc -c < /tmp/src.b64)" -eq 36464
+          base64 -d /tmp/src.b64 > /tmp/src.tar.xz
+          echo "91096f14c4a430287fd102e63af472b7bc77eecdc14f3b7775a57f1e2da14661  /tmp/src.tar.xz" | sha256sum -c -
+          tar -xJf /tmp/src.tar.xz -C "$GITHUB_WORKSPACE"
+      - name: Print camera, recognition and persistence source
+        run: |
+          set -euo pipefail
+          echo "=== SOURCE TREE ==="
+          find app/src/main/java -type f \( -name "*.kt" -o -name "*.java" \) -print | sort
+          MAIN="app/src/main/java/com/zigface/app/MainActivity.kt"
+          echo "=== MAIN ACTIVITY LINES 1-180 ==="
+          sed -n '1,180p' "$MAIN"
+          echo "=== MAIN ACTIVITY LINES 300-500 ==="
+          sed -n '300,500p' "$MAIN"
+          echo "=== MAIN ACTIVITY LINES 500-760 ==="
+          sed -n '500,760p' "$MAIN"
+          echo "=== DB AND ATTENDANCE SYMBOLS ==="
+          grep -RniE 'SQLiteOpenHelper|SQLiteDatabase|RoomDatabase|CREATE TABLE|attendance|insert\(|person|FaceResult|FaceRecognition' app/src/main/java 2>/dev/null | head -400 || true
