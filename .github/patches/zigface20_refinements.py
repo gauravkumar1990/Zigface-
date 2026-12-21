@@ -191,7 +191,7 @@ replace_once(
 
 replace_once(
     """                text = String.format(Locale.getDefault(), "%s  •  %.1f%%  •  cosine %.3f  •  64 markers %s",
-                    if (candidate.matched) "MATCHED ${candidate.identityId}" else "NOT IN DATABASE",
+                    if (candidate.matched) "MATCHED #${candidate.identityId}" else "NOT IN DATABASE",
                     candidate.matchScore * 100f, candidate.cosine,
                     if (candidate.markerSimilarity >= 0f) "available" else "not available")""",
     """                text = String.format(Locale.getDefault(), "%s  ·  %.1f%%  ·  cosine %.3f  ·  64 contour markers %s",
