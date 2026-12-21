@@ -251,3 +251,13 @@ replace_once(
 
 path.write_text(source, encoding="utf-8")
 print(f"Updated {path} with ZigFace 2.0 UI refinements")
+
+
+build_path = Path("app/build.gradle.kts")
+build_source = build_path.read_text(encoding="utf-8")
+old_version = '        versionCode = 6\n        versionName = "1.4.0-multiface-camera"'
+new_version = '        versionCode = 7\n        versionName = "2.0.0"'
+if build_source.count(old_version) != 1:
+    raise SystemExit("Expected the ZigFace 1.4 app version block exactly once")
+build_path.write_text(build_source.replace(old_version, new_version, 1), encoding="utf-8")
+print("Set Android versionCode=7, versionName=2.0.0")
