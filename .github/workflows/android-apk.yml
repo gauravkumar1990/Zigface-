@@ -77,6 +77,13 @@ jobs:
         run: |
           set -euo pipefail
           tar -czf "$RUNNER_TEMP/ZigFace-source.tar.gz" --exclude='./.git' --exclude='./.gradle' --exclude='./app/build' --exclude='./.build-upload' .
+
+      - name: Upload patched source snapshot for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZigFace-source-preview
+          path: ${{ runner.temp }}/ZigFace-source.tar.gz
+          retention-days: 3
       - name: Fetch and verify MobileFaceNet model
         run: |
           set -euo pipefail
