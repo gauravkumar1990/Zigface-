@@ -29,6 +29,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y curl unzip xz-utils
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_PATH"
 
       - name: Install Android SDK packages
         run: |
@@ -84,7 +86,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PASS="$""{GITHUB_RUN_ID}-ZigFace"
+          PASS="${GITHUB_RUN_ID}-ZigFace"
           keytool -genkeypair -v -keystore "$GITHUB_WORKSPACE/zigface-ci.jks" -storepass "$PASS" -alias zigface -keypass "$PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=ZigFace CI, O=ZigFace, C=IN"
           {
             echo "ZIGFACE_KEYSTORE_FILE=$GITHUB_WORKSPACE/zigface-ci.jks"
