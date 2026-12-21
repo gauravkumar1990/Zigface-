@@ -54,6 +54,33 @@ jobs:
           xz -t /tmp/zigface14.tar.xz
           tar -xJf /tmp/zigface14.tar.xz -C "$GITHUB_WORKSPACE"
 
+      - name: Inspect existing person, SQLite, camera and enrollment APIs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          roots = [Path("app/src/main/java"), Path("app/src/main/kotlin")]
+          for root in roots:
+              if not root.exists():
+                  continue
+              for p in root.rglob("*.kt"):
+                  lines = p.read_text(errors="replace").splitlines()
+                  hits = [i for i,line in enumerate(lines) if re.search(
+                      r"SQLiteOpenHelper|SQLiteDatabase|insertRecognitionLog|promptEnrollDialog|addPersonButton|cameraSelector|CameraSelector|data class Person|class .*Person|provisional|diagnosis|address|mobile|phone|demographic|enroll",
+                      line, re.I)]
+                  if hits:
+                      print("\n===== FILE:", p, "=====")
+                      shown = set()
+                      for i in hits:
+                          lo, hi = max(0, i-5), min(len(lines), i+13)
+                          if any(j in shown for j in range(lo, hi)):
+                              continue
+                          shown.update(range(lo, hi))
+                          print(f"--- lines {lo+1}-{hi} ---")
+                          for j in range(lo, hi):
+                              print(f"{j+1}: {lines[j]}")
+          PY
+
       - name: Add explicit CameraX Camera import
         run: |
           set -euo pipefail
