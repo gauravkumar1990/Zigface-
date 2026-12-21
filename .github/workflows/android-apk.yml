@@ -54,6 +54,16 @@ jobs:
           xz -t /tmp/zigface14.tar.xz
           tar -xJf /tmp/zigface14.tar.xz -C "$GITHUB_WORKSPACE"
 
+      - name: Upload unpacked Kotlin source for feature integration
+        uses: actions/upload-artifact@v4
+        with:
+          name: zigface-source-snapshot
+          path: |
+            app/src/main/java/com/zigface/app/MainActivity.kt
+            app/src/main/AndroidManifest.xml
+            app/build.gradle
+          retention-days: 3
+
       - name: Inspect existing person, SQLite, camera and enrollment APIs
         run: |
           python3 - <<'PY'
