@@ -137,7 +137,7 @@ new_logging = """            // Each detected face becomes a review candidate. S
 replace_once(old_logging, new_logging, "remove automatic SQLite inserts")
 
 replace_once(
-    """        runOnUiThread {
+    r"""        runOnUiThread {
             matchScoreGauge.progress = (bestVisibleScore * 10f).toInt().coerceIn(0, 1000)
             addPersonButton.visibility = if (unknownEnrollCandidate != null) View.VISIBLE else View.GONE
             statusBanner.text = String.format(
