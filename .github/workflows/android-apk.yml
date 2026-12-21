@@ -73,6 +73,12 @@ jobs:
             echo "ZIGFACE_KEY_PASSWORD=$PASS"
           } >> "$GITHUB_ENV"
 
+      - name: Set up compatible Gradle 8.2.1
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.2.1'
+          cache-provider: basic
+
       - name: Assemble release APK
         run: gradle --no-daemon :app:assembleRelease
 
