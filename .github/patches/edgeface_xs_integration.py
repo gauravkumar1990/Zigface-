@@ -2,12 +2,32 @@ from pathlib import Path
 
 main = Path("app/src/main/java/com/zigface/app/MainActivity.kt")
 s = main.read_text(encoding="utf-8")
-s = s.replace("import org.tensorflow.lite.Interpreter\n", """import ai.onnxruntime.OnnxTensor
-import ai.onnxruntime.OrtEnvironment
-import ai.onnxruntime.OrtSession
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-""")
+# Normalize imports before patching. The original ZigFace source already imports
+# java.nio.ByteBuffer and ByteOrder for camera-frame conversion.
+lines = s.splitlines()
+seen_imports = set()
+deduped = []
+for line in lines:
+    if line.startswith("import "):
+        if line in seen_imports:
+            continue
+        seen_imports.add(line)
+    deduped.append(line)
+s = "\n".join(deduped) + "\n"
+
+required_imports = [
+    "import ai.onnxruntime.OnnxTensor",
+    "import ai.onnxruntime.OrtEnvironment",
+    "import ai.onnxruntime.OrtSession",
+    "import java.nio.ByteBuffer",
+    "import java.nio.ByteOrder",
+]
+missing_imports = [line for line in required_imports if line not in seen_imports]
+if missing_imports:
+    anchor = "import kotlin.math.sqrt"
+    if anchor not in s:
+        raise SystemExit("Kotlin import insertion anchor was not found")
+    s = s.replace(anchor, anchor + "\n" + "\n".join(missing_imports), 1)
 old = """private const val MOBILE_FACENET_MODEL_VERSION = "MobileFaceNet-TFLite-192-v1"
 private const val MOBILE_FACENET_EMBEDDING_SIZE = 192
 private const val FACE_MATCH_COSINE_THRESHOLD = 0.72f
