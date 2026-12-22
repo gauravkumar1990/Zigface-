@@ -14,6 +14,8 @@ for line in lines:
         seen_imports.add(line)
     deduped.append(line)
 s = "\n".join(deduped) + "\n"
+# The old TFLite interpreter is no longer used by the EdgeFace path.
+s = s.replace("import org.tensorflow.lite.Interpreter\n", "")
 
 required_imports = [
     "import ai.onnxruntime.OnnxTensor",
