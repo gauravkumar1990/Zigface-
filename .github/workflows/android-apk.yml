@@ -3,7 +3,7 @@ name: ZigFace Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, zigface-2.0-workflow, zigface-2.1-edgeface-xs]
     paths:
       - '.build-upload/**'
       - '.github/workflows/android-apk.yml'
@@ -72,14 +72,33 @@ jobs:
 
       - name: Apply instant capture, review, person profile and 64-marker workflow
         run: python3 .github/patches/person_workflow_patch.py
+      - name: Apply ZigFace 2.0 responsive UI and workflow refinements
+        run: python3 .github/patches/zigface20_refinements.py
+      - name: Apply ZigFace 2.0.1 device layout and photo fixes
+        run: python3 .github/patches/zigface20_device_fixes.py
+      - name: Keep patient Register and Cancel actions visible
+        run: python3 .github/patches/zigface20_register_fix.py
+      - name: Integrate EdgeFace-XS 512-D recognition engine
+        run: python3 .github/patches/edgeface_xs_integration.py
 
-      - name: Fetch and verify MobileFaceNet model
+      - name: Package patched Android source for review
+        run: |
+          set -euo pipefail
+          tar -czf "$RUNNER_TEMP/ZigFace-source.tar.gz" --exclude='./.git' --exclude='./.gradle' --exclude='./app/build' --exclude='./.build-upload' .
+
+      - name: Upload patched source snapshot for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZigFace-source-preview
+          path: ${{ runner.temp }}/ZigFace-source.tar.gz
+          retention-days: 3
+      - name: Fetch and verify official EdgeFace-XS gamma-0.6 model
         run: |
           set -euo pipefail
           mkdir -p app/src/main/assets app/src/main/jniLibs/arm64-v8a
-          curl -fsSL --retry 4 "https://raw.githubusercontent.com/syaringan357/Android-MobileFaceNet-MTCNN-FaceAntiSpoofing/d635649e711f5e16e6cd3dc06cbb329cd8d1d3b7/app/src/main/assets/MobileFaceNet.tflite" -o app/src/main/assets/MobileFaceNet.tflite
-          test "$(stat -c%s app/src/main/assets/MobileFaceNet.tflite)" -eq 5233396
-          echo "d8ba40c0127fb8ca9917e8fddc79bbbda063657bc92a496d34da0bc8a760443b  app/src/main/assets/MobileFaceNet.tflite" | sha256sum -c -
+          curl -fL --retry 4 "https://github.com/yakhyo/edgeface-onnx/releases/download/weights/edgeface_xs_gamma_06.onnx" -o app/src/main/assets/edgeface_xs_gamma_06.onnx
+          test "$(stat -c%s app/src/main/assets/edgeface_xs_gamma_06.onnx)" -eq 7277264
+          echo "9206e2eb13a2761d7b5b76e13016d4b9acd3fa3535a9a09939f3adacd139a5ff  app/src/main/assets/edgeface_xs_gamma_06.onnx" | sha256sum -c -
 
       - name: Build Zig ARM64 native library
         run: |
@@ -112,15 +131,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/ZigFace-1.5.0-arm64.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/ZigFace-1.5.0-arm64.apk
-          sha256sum dist/ZigFace-1.5.0-arm64.apk > dist/SHA256SUMS.txt
+          cp app/build/outputs/apk/release/app-release.apk dist/ZigFace-2.1.0-EdgeFaceXS-arm64.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/ZigFace-2.1.0-EdgeFaceXS-arm64.apk
+          sha256sum dist/ZigFace-2.1.0-EdgeFaceXS-arm64.apk > dist/SHA256SUMS.txt
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ZigFace-1.5.0-arm64
+          name: ZigFace-2.1.0-EdgeFaceXS-arm64
           path: |
-            dist/ZigFace-1.5.0-arm64.apk
+            dist/ZigFace-2.1.0-EdgeFaceXS-arm64.apk
             dist/SHA256SUMS.txt
+            ${{ runner.temp }}/ZigFace-source.tar.gz
           retention-days: 30
