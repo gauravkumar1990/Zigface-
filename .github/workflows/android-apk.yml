@@ -131,8 +131,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/ZigFace-2.1.0-EdgeFaceXS-arm64.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/ZigFace-2.1.0-EdgeFaceXS-arm64.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/ZigFace-2.2.0-EdgeFaceXS-Optimized-arm64.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/ZigFace-2.2.0-EdgeFaceXS-Optimized-arm64.apk
           sha256sum dist/ZigFace-2.1.0-EdgeFaceXS-arm64.apk > dist/SHA256SUMS.txt
 
       - name: Upload APK artifact
