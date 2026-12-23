@@ -3,7 +3,7 @@ name: ZigFace Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, zigface-2.0-workflow, zigface-2.1-edgeface-xs]
+    branches: [main, zigface-2.0-workflow, zigface-2.1-edgeface-xs, zigface-2.2.0-performance]
     paths:
       - '.build-upload/**'
       - '.github/workflows/android-apk.yml'
@@ -81,6 +81,9 @@ jobs:
       - name: Integrate EdgeFace-XS 512-D recognition engine
         run: python3 .github/patches/edgeface_xs_integration.py
 
+      - name: Apply EdgeFace runtime performance optimizations
+        run: python3 .github/patches/edgeface_performance_patch.py
+
       - name: Package patched Android source for review
         run: |
           set -euo pipefail
@@ -133,14 +136,14 @@ jobs:
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk dist/ZigFace-2.2.0-EdgeFaceXS-Optimized-arm64.apk
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/ZigFace-2.2.0-EdgeFaceXS-Optimized-arm64.apk
-          sha256sum dist/ZigFace-2.1.0-EdgeFaceXS-arm64.apk > dist/SHA256SUMS.txt
+          sha256sum dist/ZigFace-2.2.0-EdgeFaceXS-Optimized-arm64.apk > dist/SHA256SUMS.txt
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ZigFace-2.1.0-EdgeFaceXS-arm64
+          name: ZigFace-2.2.0-EdgeFaceXS-Optimized-arm64
           path: |
-            dist/ZigFace-2.1.0-EdgeFaceXS-arm64.apk
+            dist/ZigFace-2.2.0-EdgeFaceXS-Optimized-arm64.apk
             dist/SHA256SUMS.txt
             ${{ runner.temp }}/ZigFace-source.tar.gz
           retention-days: 30
